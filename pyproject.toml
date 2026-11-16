@@ -1,0 +1,15 @@
+[project]
+name = "nyc-taxi-data-pipeline"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "apache-airflow>=3.4.0",
+    "boto3>=1.43.123",
+    "dbt>=2.0.11",
+    "pandas>=3.1.0",
+    "pyarrow>=26.0.0",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+]
