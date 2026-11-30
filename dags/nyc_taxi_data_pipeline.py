@@ -7,11 +7,13 @@ from airflow.sdk import Variable, dag, task
 
 from src.data_check import get_months_to_process
 from src.downloader import download_parquet
-from src.uploader import upload_to_s3
+from src.loader import load_to_bigquery
+from src.uploader import upload_to_gcs
 
 OUTPUT_DIR = os.environ["OUTPUT_DIR"]
-S3_BUCKET = os.environ["S3_BUCKET"]
-S3_PREFIX = os.getenv("S3_PREFIX") or "raw/nyc_taxi/yellow"
+GCS_BUCKET = os.environ["GCS_BUCKET"]
+GCS_PREFIX = os.getenv("GCS_PREFIX") or "raw/nyc_taxi/yellow"
+BIGQUERY_PROJECT = os.environ["BIGQUERY_PROJECT"]
 
 logger = logging.getLogger(__name__)
 
@@ -42,8 +44,8 @@ def nyc_taxi_data_pipeline() -> None:
         return download_parquet(url, output_dir)
 
     @task(max_active_tis_per_dagrun=2)
-    def upload_file(file_path: str, bucket: str, prefix: str) -> None:
-        upload_to_s3(file_path, bucket, prefix)
+    def upload_file(file_path: str, bucket: str, prefix: str) -> str:
+        file_name = upload_to_gcs(file_path, bucket, prefix)
 
         # Delete file after uploading
         try:
@@ -52,19 +54,37 @@ def nyc_taxi_data_pipeline() -> None:
         except FileNotFoundError:
             pass
 
+        return file_name
+
+    @task(max_active_tis_per_dagrun=2)
+    def load_to_warehouse(
+        file_names: list[str], bucket: str, prefix: str, project: str
+    ) -> None:
+        load_to_bigquery(list(file_names), bucket, prefix, project)
+
     @task
     def update_last_checked(months: list[tuple[str, datetime]]) -> None:
         max_date = max(modified for _, modified in months)
         Variable.set("last_checked", max_date.isoformat())
 
     months = get_months()
+
     downloads = download_file.partial(output_dir=OUTPUT_DIR).expand(
         url=months.map(lambda m: m[0])
     )
-    uploads = upload_file.partial(bucket=S3_BUCKET, prefix=S3_PREFIX).expand(
+
+    uploads = upload_file.partial(bucket=GCS_BUCKET, prefix=GCS_PREFIX).expand(
         file_path=downloads
     )
-    uploads >> update_last_checked(months)
+
+    loaded = load_to_warehouse(
+        file_names=uploads,
+        bucket=GCS_BUCKET,
+        prefix=GCS_PREFIX,
+        project=BIGQUERY_PROJECT,
+    )
+
+    loaded >> update_last_checked(months)
 
 
 nyc_taxi_data_pipeline()

@@ -1,25 +1,30 @@
-from airflow.providers.snowflake.hooks.snowflake import SnowflakeHook
+import logging
+
+from airflow.providers.google.cloud.transfers.gcs_to_bigquery import (
+    GCSToBigQueryOperator,
+)
+from airflow.sdk import get_current_context
+
+logger = logging.getLogger(__name__)
 
 
-def load_to_snowflake(
-    table: str, stage: str, file_name: str, snowflake_conn_id: str
-) -> None:
-    """Copy a parquet file into a snowflake table."""
+def load_to_bigquery(file_names: str, bucket: str, prefix: str, project: str) -> None:
+    logger.info(f'Loading {len(file_names)} files into BigQuery')
 
-    copy_sql = f"""
-        COPY INTO {table}
-        FROM @{stage}
-        FILES = ('{file_name}')
-        FILE_FORMAT = (TYPE = PARQUET)
-        MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE        
-        INCLUDE_METADATA = (source_file = METADATA$FILENAME)
-        FORCE = TRUE
-        ON_ERROR = ABORT_STATEMENT;
-    """
+    source_objects = [
+        f"{prefix}/{file_name}" for file_name in file_names
+    ]
 
     try:
-        hook = SnowflakeHook(snowflake_conn_id=snowflake_conn_id)
-        hook.run(copy_sql, autocommit=False)
+        load_file = GCSToBigQueryOperator(
+            task_id="load_file",
+            bucket=bucket,
+            source_objects=source_objects,
+            destination_project_dataset_table=f"{project}.nyc_taxi.yellow_trip",
+            source_format="PARQUET",
+            write_disposition="WRITE_TRUNCATE",
+            gcp_conn_id="google_cloud_default",
+        )
+        load_file.execute(get_current_context())
     except Exception as e:  # noqa: BLE001
-        raise RuntimeError(f'Failed to copy "{file_name}" into {table}:\n {e}')
-    return file_name
+        raise RuntimeError(f'Failed to load into BigQuery:\n {e}')
