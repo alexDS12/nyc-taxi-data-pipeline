@@ -1,0 +1,7 @@
+version: 2
+
+sources:
+  - name: nyc_taxi
+    database: "{{ env_var('BIGQUERY_PROJECT') }}"
+    tables:
+      - name: yellow_trips
