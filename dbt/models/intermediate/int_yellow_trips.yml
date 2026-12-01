@@ -1,0 +1,13 @@
+version: 2
+
+models:
+  - name: int_yellow_trips
+    description: "Data from staging plus average speed and duration"
+    columns:
+      - name: trip_total_duration_seconds
+        description: "Trip duration in seconds"
+        tests:
+          - not_null
+
+      - name: average_speed
+        description: "Average speed of the trip"

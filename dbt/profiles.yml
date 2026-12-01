@@ -1,0 +1,12 @@
+nyc_taxi:
+  target: dev
+  outputs:
+    dev:
+      dataset: nyc_taxi
+      job_execution_timeout_seconds: 300
+      job_retries: 1
+      location: US
+      method: oauth
+      database: "{{ env_var('BIGQUERY_PROJECT') }}"
+      threads: 60
+      type: bigquery

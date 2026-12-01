@@ -13,7 +13,8 @@ USER airflow
 
 WORKDIR /opt/airflow
 
-ENV UV_COMPILE_BYTECODE=1 \
+ENV PATH="/opt/airflow/.venv/bin:${PATH}" \
+    UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never
 

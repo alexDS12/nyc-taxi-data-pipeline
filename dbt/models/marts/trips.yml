@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: trips
+    description: "Filtered (and valid) yellow taxi trips"
+    columns:
+      - name: pickup_date_et
+        description: "Pickup datetime localized in America/New_York"
+        tests:
+          - not_null
+
+      - name: pickup_day_of_week_num
+        description: "Day of week of the pickup"
+        tests:
+          - not_null
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6, 7]
+              quote: false
+
+      - name: day_of_week
+        description: "Weekday name of the pickup"
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - Sunday
+                - Monday
+                - Tuesday
+                - Wednesday
+                - Thursday
+                - Friday
+                - Saturday
+
+      - name: tip_percentage
+        description: "Tip amount as a percentage of the fare"

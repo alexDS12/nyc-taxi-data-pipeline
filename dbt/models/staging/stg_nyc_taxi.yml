@@ -1,0 +1,136 @@
+version: 2
+
+models:
+  - name: stg_yellow_trips
+    description: "One yellow trip per row"
+    columns:
+      - name: vendor_id
+        description: >
+          A code indicating the TPEP provider that provided the record.
+          1 = Creative Mobile Technologies, LLC
+          2 = Curb Mobility, LLC
+          6 = Myle Technologies Inc
+          7 = Helix
+        data_type: INTEGER
+        tests:
+          - not_null:
+              severity: error
+          - accepted_values:
+              values: [1, 2, 6, 7]
+              quote: false
+
+      - name: pickup_at
+        description: "The date and time when the meter was engaged."
+        data_type: TIMESTAMP
+        tests:
+          - not_null
+
+      - name: dropoff_at
+        description: "The date and time when the meter was disengaged."
+        data_type: TIMESTAMP
+        tests:
+          - not_null
+
+      - name: passenger_count
+        description: "The number of passengers in the vehicle."
+        data_type: INTEGER
+
+      - name: trip_distance
+        description: "The elapsed trip distance in miles reported by the taximeter."
+        data_type: FLOAT64
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              min_value: 0
+
+      - name: rate_code_id
+        description: >
+          The final rate code in effect at the end of the trip.
+          1 = Standard rate
+          2 = JFK
+          3 = Newark
+          4 = Nassau or Westchester
+          5 = Negotiated fare
+          6 = Group ride
+          99 = Null/unknown
+        data_type: INTEGER
+        tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6, 99]
+              quote: false
+
+      - name: store_and_fwd_flag
+        description: >
+          This flag indicates whether the trip record was held in vehicle memory before sending to the vendor, aka “store and forward,” because the vehicle did not have a connection to the server.
+          Y = store and forward trip
+          N = not a store and forward trip
+        data_type: STRING
+        tests:
+          - accepted_values:
+              values:
+                - "Y"
+                - "N"
+
+      - name: pickup_location_id
+        description: "TLC Taxi Zone in which the taximeter was engaged."
+        data_type: INTEGER
+
+      - name: dropoff_location_id
+        description: "TLC Taxi Zone in which the taximeter was disengaged."
+        data_type: INTEGER
+
+      - name: payment_type
+        description: >
+          A numeric code signifying how the passenger paid for the trip.
+          0 = Flex Fare trip
+          1 = Credit card
+          2 = Cash
+          3 = No charge
+          4 = Dispute
+          5 = Unknown
+          6 = Voided trip
+        data_type: INTEGER
+        tests:
+          - accepted_values:
+              values: [0, 1, 2, 3, 4, 5, 6]
+              quote: false
+
+      - name: fare_amount
+        description: "The time-and-distance fare calculated by the meter."
+        data_type: FLOAT64
+
+      - name: extra
+        description: "Miscellaneous extras and surcharges."
+        data_type: FLOAT64
+
+      - name: mta_tax
+        description: "Tax that is automatically triggered based on the metered rate in use."
+        data_type: FLOAT64
+
+      - name: tip_amount
+        description: "Tip amount - This field is automatically populated for credit card tips. Cash tips are not included."
+        data_type: FLOAT64
+
+      - name: tolls_amount
+        description: "Total amount of all tolls paid in trip."
+        data_type: FLOAT64
+
+      - name: improvement_surcharge
+        description: "Improvement surcharge assessed trips at the flag drop. The improvement surcharge began being levied in 2015."
+        data_type: FLOAT64
+
+      - name: total_amount
+        description: "The total amount charged to passengers. Does not include cash tips."
+        data_type: FLOAT64
+
+      - name: congestion_surcharge
+        description: "Total amount collected in trip for NYS congestion surcharge."
+        data_type: FLOAT64
+
+      - name: airport_fee
+        description: "For pick up only at LaGuardia and John F. Kennedy Airports."
+        data_type: FLOAT64
+
+      - name: cbd_congestion_fee
+        description: "Per-trip charge for MTA's Congestion Relief Zone starting Jan. 5, 2025."
+        data_type: FLOAT64

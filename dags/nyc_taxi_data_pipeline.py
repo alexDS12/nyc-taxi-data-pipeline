@@ -3,17 +3,22 @@ import os
 from datetime import datetime, timedelta
 
 import pendulum
+from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import Variable, dag, task
+from dotenv import load_dotenv
 
 from src.data_check import get_months_to_process
 from src.downloader import download_parquet
 from src.loader import load_to_bigquery
 from src.uploader import upload_to_gcs
 
+load_dotenv()
+
 OUTPUT_DIR = os.environ["OUTPUT_DIR"]
 GCS_BUCKET = os.environ["GCS_BUCKET"]
 GCS_PREFIX = os.getenv("GCS_PREFIX") or "raw/nyc_taxi/yellow"
 BIGQUERY_PROJECT = os.environ["BIGQUERY_PROJECT"]
+DBT_DIR = os.environ.get("DBT_PROJECT_DIR") or "/opt/airflow/dbt"
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +61,7 @@ def nyc_taxi_data_pipeline() -> None:
 
         return file_name
 
-    @task(max_active_tis_per_dagrun=2)
+    @task
     def load_to_warehouse(
         file_names: list[str], bucket: str, prefix: str, project: str
     ) -> None:
@@ -66,6 +71,14 @@ def nyc_taxi_data_pipeline() -> None:
     def update_last_checked(months: list[tuple[str, datetime]]) -> None:
         max_date = max(modified for _, modified in months)
         Variable.set("last_checked", max_date.isoformat())
+
+    dbt_build = BashOperator(
+        task_id="dbt_build",
+        bash_command=(
+            f"dbt deps --project-dir {DBT_DIR} --profiles-dir {DBT_DIR} && "
+            f"dbt build --project-dir {DBT_DIR} --profiles-dir {DBT_DIR}"
+        ),
+    )
 
     months = get_months()
 
@@ -84,7 +97,7 @@ def nyc_taxi_data_pipeline() -> None:
         project=BIGQUERY_PROJECT,
     )
 
-    loaded >> update_last_checked(months)
+    loaded >> dbt_build >> update_last_checked(months)
 
 
 nyc_taxi_data_pipeline()

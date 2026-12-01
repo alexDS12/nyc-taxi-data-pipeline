@@ -1,18 +1,14 @@
 [project]
 name = "nyc-taxi-data-pipeline"
 version = "0.1.0"
-description = "Add your description here"
+description = "Data pipeline using Airflow, dbt, GCP, and BigQuery for ingesting the NYC TLC yellow taxi dataset"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "apache-airflow>=3.4.0",
     "apache-airflow-providers-google>=23.0.0",
-    "boto3>=1.43.123",
-    "dbt>=2.0.11",
     "dbt-bigquery>=1.12.4",
-    "dbt-query>=0.0.1",
-    "pandas>=3.1.0",
-    "pyarrow>=26.0.0",
+    "psycopg[binary]>=3.3.9",
     "python-dotenv>=1.2.4",
     "requests>=2.34.2",
 ]

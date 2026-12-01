@@ -24,6 +24,6 @@ def upload_to_gcs(file_path: str, bucket: str, prefix: str) -> str:
         )
         upload_file.execute(context={})
     except Exception as e:  # noqa: BLE001
-        raise RuntimeError(f'Failed to upload "{file_name}" to //{bucket}/{key}:\n {e}')
+        raise RuntimeError(f'Failed to upload "{file_name}" to {bucket}/{key}:\n {e}')
 
     return file_name
