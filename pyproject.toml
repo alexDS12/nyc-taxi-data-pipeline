@@ -5,10 +5,15 @@ description = "Data pipeline using Airflow, dbt, GCP, and BigQuery for ingesting
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "apache-airflow>=3.4.0",
     "apache-airflow-providers-google>=23.0.0",
-    "dbt-bigquery>=1.12.4",
+    "dbt-bigquery==1.12.5",
+    "dbt-core==1.12.8",
     "psycopg[binary]>=3.3.9",
     "python-dotenv>=1.2.4",
     "requests>=2.34.2",
+]
+
+[dependency-groups]
+dev = [
+    "apache-airflow==3.4.0",
 ]
