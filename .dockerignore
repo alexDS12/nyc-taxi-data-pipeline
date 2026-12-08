@@ -11,3 +11,9 @@ __pycache__
 
 logs/
 data/
+
+.gcloud/
+
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
