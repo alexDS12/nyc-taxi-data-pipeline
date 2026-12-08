@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  PYTHON_VERSION : "3.12"
+  PYTHON_VERSION: "3.12"
 
 jobs:
   lint:
@@ -18,10 +18,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Python setup
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
