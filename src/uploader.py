@@ -1,8 +1,6 @@
 import logging
 
-from airflow.providers.google.cloud.transfers.local_to_gcs import (
-    LocalFilesystemToGCSOperator,
-)
+from airflow.providers.google.cloud.hooks.gcs import GCSHook
 
 logger = logging.getLogger(__name__)
 
@@ -14,15 +12,8 @@ def upload_to_gcs(file_path: str, bucket: str, prefix: str) -> str:
     logger.info(f'Uploading "{file_name}" to {bucket}/{key}')
 
     try:
-        upload_file = LocalFilesystemToGCSOperator(
-            task_id="upload_file",
-            src=file_path,
-            dst=key,
-            bucket=bucket,
-            gcp_conn_id="google_cloud_default",
-            gzip=False,
-        )
-        upload_file.execute(context={})
+        hook = GCSHook(gcp_conn_id="google_cloud_default")
+        hook.upload(bucket_name=bucket, object_name=key, filename=file_path)
     except Exception as e:  # noqa: BLE001
         raise RuntimeError(f'Failed to upload "{file_name}" to {bucket}/{key}:\n {e}')
 

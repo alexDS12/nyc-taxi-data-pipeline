@@ -5,14 +5,11 @@ from datetime import datetime, timedelta
 import pendulum
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import Variable, dag, task
-from dotenv import load_dotenv
 
 from src.data_check import get_months_to_process
 from src.downloader import download_parquet
 from src.loader import load_to_bigquery
 from src.uploader import upload_to_gcs
-
-load_dotenv()
 
 OUTPUT_DIR = os.environ["OUTPUT_DIR"]
 GCS_BUCKET = os.environ["GCS_BUCKET"]
@@ -40,7 +37,7 @@ def nyc_taxi_data_pipeline() -> None:
     def get_months() -> list[tuple[str, datetime]]:
         url_template = "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_{year}-{month}.parquet"
         last_checked = datetime.fromisoformat(
-            Variable.get("last_checked", default="2009-01-01T00:00:00+00:00")
+            Variable.get("last_checked", default="2025-04-23T00:00:00+00:00")
         )
         return get_months_to_process(url_template, last_checked)
 

@@ -19,6 +19,7 @@ x-airflow-common:
     AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: 'admin:admin'
     AIRFLOW_CONN_GOOGLE_CLOUD_DEFAULT: '{"conn_type": "google_cloud_platform", "extra": {"project": "${BIGQUERY_PROJECT}"}}'
     GOOGLE_APPLICATION_CREDENTIALS: /opt/airflow/.gcloud/application_default_credentials.json
+    GOOGLE_CLOUD_PROJECT: ${BIGQUERY_PROJECT}
   volumes:
     - ./dags:/opt/airflow/dags
     - ./logs:/opt/airflow/logs
