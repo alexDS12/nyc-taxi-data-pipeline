@@ -3918,7 +3918,7 @@ dependencies = [
     { name = "dbt-bigquery" },
     { name = "dbt-core" },
     { name = "psycopg", extra = ["binary"] },
-    { name = "python-dotenv" },
+    { name = "python-dateutil" },
     { name = "requests" },
 ]
 
@@ -3933,7 +3933,7 @@ requires-dist = [
     { name = "dbt-bigquery", specifier = "==1.12.5" },
     { name = "dbt-core", specifier = "==1.12.8" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9" },
-    { name = "python-dotenv", specifier = ">=1.2.4" },
+    { name = "python-dateutil", specifier = ">=2.9.0.post0" },
     { name = "requests", specifier = ">=2.34.2" },
 ]
 

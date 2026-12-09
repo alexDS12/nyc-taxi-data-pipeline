@@ -32,7 +32,7 @@ def get_months_to_process(
 
             url = url_template.format(year=year, month=f"{month:02d}")
             try:
-                r = make_request("head", url)
+                r = make_request("head", url, timeout=30)
             except Exception as e:  # noqa: BLE001
                 # Skip unpublished file for month and year
                 if e.response is not None and e.response.status_code in (403, 404):

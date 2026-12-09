@@ -9,7 +9,7 @@ dependencies = [
     "dbt-bigquery==1.12.5",
     "dbt-core==1.12.8",
     "psycopg[binary]>=3.3.9",
-    "python-dotenv>=1.2.4",
+    "python-dateutil>=2.9.0.post0",
     "requests>=2.34.2",
 ]
 
