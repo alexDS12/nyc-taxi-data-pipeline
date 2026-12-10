@@ -4,8 +4,8 @@ models:
   - name: trips
     description: "Filtered (and valid) yellow taxi trips"
     columns:
-      - name: pickup_date_et
-        description: "Pickup datetime localized in America/New_York"
+      - name: pickup_datetime
+        description: "Pickup NYC datetime local"
         tests:
           - not_null
 

@@ -2,10 +2,10 @@ nyc_taxi:
   target: dev
   outputs:
     dev:
-      dataset: nyc_taxi
+      dataset: "{{ env_var('BIGQUERY_DATASET') }}"
       job_execution_timeout_seconds: 300
       job_retries: 1
-      location: US
+      location: "{{ env_var('BIGQUERY_LOCATION', 'US') }}"
       method: oauth
       database: "{{ env_var('BIGQUERY_PROJECT') }}"
       threads: 60

@@ -7,7 +7,7 @@ from .utils import make_request
 
 logger = logging.getLogger(__name__)
 
-START_YEAR = 2009
+START_YEAR = 2025
 
 
 def get_months_to_process(

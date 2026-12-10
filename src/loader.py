@@ -7,26 +7,30 @@ logger = logging.getLogger(__name__)
 
 
 def load_to_bigquery(
-    file_names: list[str], bucket: str, prefix: str, project: str
+    file_name: str, bucket: str, prefix: str, project: str, dataset: str
 ) -> None:
-    logger.info(f"Loading {len(file_names)} files into BigQuery")
+    """Load a monthly file into its own table and fail if file name changed."""
 
-    source_uris = [f"gs://{bucket}/{prefix}/{file_name}" for file_name in file_names]
+    # Get year and month: yellow_tripdata_2025-01.parquet - 202501
+    year_month = file_name.removesuffix(".parquet").split("_")[-1].replace("-", "")
+
+    if not (len(year_month) == 6 and year_month.isdigit()):
+        raise ValueError(f'Unexpected file name: "{file_name}"')
+
+    table = f"{project}.{dataset}.yellow_trips_{year_month}"
+
+    logger.info(f'Loading "{file_name}" into {table}')
 
     try:
         hook = BigQueryHook(gcp_conn_id="google_cloud_default")
-        hook.create_empty_dataset(
-            dataset_id="nyc_taxi", project_id=project, location="US", exists_ok=True
-        )
-
         client = hook.get_client(project_id=project)
         load_job = client.load_table_from_uri(
-            source_uris,
-            f"{project}.nyc_taxi.yellow_trips",
+            f"gs://{bucket}/{prefix}/{file_name}",
+            table,
             job_config=LoadJobConfig(
-                source_format="PARQUET", write_disposition="WRITE_APPEND"
+                source_format="PARQUET", write_disposition="WRITE_TRUNCATE"
             ),
         )
         load_job.result()
     except Exception as e:  # noqa: BLE001
-        raise RuntimeError(f"Failed to load into BigQuery:\n {e}")
+        raise RuntimeError(f'Failed to load "{file_name}" into BigQuery:\n {e}')

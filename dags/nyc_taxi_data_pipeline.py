@@ -3,6 +3,9 @@ import os
 from datetime import datetime, timedelta
 
 import pendulum
+from airflow.providers.google.cloud.operators.bigquery import (
+    BigQueryCreateEmptyDatasetOperator,
+)
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import Variable, dag, task
 
@@ -15,7 +18,9 @@ OUTPUT_DIR = os.environ["OUTPUT_DIR"]
 GCS_BUCKET = os.environ["GCS_BUCKET"]
 GCS_PREFIX = os.getenv("GCS_PREFIX") or "raw/nyc_taxi/yellow"
 BIGQUERY_PROJECT = os.environ["BIGQUERY_PROJECT"]
-DBT_DIR = os.environ.get("DBT_PROJECT_DIR") or "/opt/airflow/dbt"
+BIGQUERY_DATASET = os.environ["BIGQUERY_DATASET"]
+BIGQUERY_LOCATION = os.getenv("BIGQUERY_LOCATION") or "US"
+DBT_DIR = os.getenv("DBT_PROJECT_DIR") or "/opt/airflow/dbt"
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +42,7 @@ def nyc_taxi_data_pipeline() -> None:
     def get_months() -> list[tuple[str, datetime]]:
         url_template = "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_{year}-{month}.parquet"
         last_checked = datetime.fromisoformat(
-            Variable.get("last_checked", default="2025-04-23T00:00:00+00:00")
+            Variable.get("last_checked", default="0001-01-01T00:00:00+00:00")
         )
         return get_months_to_process(url_template, last_checked)
 
@@ -58,22 +63,32 @@ def nyc_taxi_data_pipeline() -> None:
 
         return file_name
 
-    @task
+    @task(max_active_tis_per_dagrun=2)
     def load_to_warehouse(
-        file_names: list[str], bucket: str, prefix: str, project: str
+        file_name: str, bucket: str, prefix: str, project: str, dataset: str
     ) -> None:
-        load_to_bigquery(list(file_names), bucket, prefix, project)
+        load_to_bigquery(file_name, bucket, prefix, project, dataset)
 
     @task
     def update_last_checked(months: list[tuple[str, datetime]]) -> None:
         max_date = max(modified for _, modified in months)
         Variable.set("last_checked", max_date.isoformat())
 
+    # Create the necessary dataset. This is only needed the first run
+    create_dataset = BigQueryCreateEmptyDatasetOperator(
+        task_id="create_dataset",
+        dataset_id=BIGQUERY_DATASET,
+        project_id=BIGQUERY_PROJECT,
+        location=BIGQUERY_LOCATION,
+        gcp_conn_id="google_cloud_default",
+        if_exists="ignore",
+    )
+
     dbt_build = BashOperator(
         task_id="dbt_build",
         bash_command=(
             f"dbt deps --project-dir {DBT_DIR} --profiles-dir {DBT_DIR} && "
-            f"dbt build --project-dir {DBT_DIR} --profiles-dir {DBT_DIR}"
+            f"dbt build --no-partial-parse --project-dir {DBT_DIR} --profiles-dir {DBT_DIR}"
         ),
     )
 
@@ -87,14 +102,14 @@ def nyc_taxi_data_pipeline() -> None:
         file_path=downloads
     )
 
-    loaded = load_to_warehouse(
-        file_names=uploads,
+    loaded = load_to_warehouse.partial(
         bucket=GCS_BUCKET,
         prefix=GCS_PREFIX,
         project=BIGQUERY_PROJECT,
-    )
+        dataset=BIGQUERY_DATASET,
+    ).expand(file_name=uploads)
 
-    loaded >> dbt_build >> update_last_checked(months)
+    create_dataset >> loaded >> dbt_build >> update_last_checked(months)
 
 
 nyc_taxi_data_pipeline()

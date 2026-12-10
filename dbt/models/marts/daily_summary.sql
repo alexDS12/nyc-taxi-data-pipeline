@@ -1,5 +1,5 @@
 SELECT
-  DATE(pickup_at, 'America/New_York') AS pickup_date,
+  DATE(pickup_at) AS pickup_date,
   COUNT(*) AS trip_count,
   SUM(trip_distance) AS total_distance,
   SUM(total_amount) AS total_value

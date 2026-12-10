@@ -1,7 +1,7 @@
 WITH source_trips AS (
 	SELECT
         *,
-        DATETIME_DIFF(dropoff_at, pickup_at, SECOND) AS trip_total_duration_seconds
+        TIMESTAMP_DIFF(dropoff_at, pickup_at, SECOND) AS trip_total_duration_seconds
 	FROM {{ ref('stg_yellow_trips') }}
 ),
 valid_trips AS (
