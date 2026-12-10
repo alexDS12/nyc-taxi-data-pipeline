@@ -1,6 +1,8 @@
 WITH source AS (
-	SELECT *
-	FROM {{ source('nyc_taxi', 'yellow_trips') }}
+    SELECT
+        *,
+        _TABLE_SUFFIX AS source_year_month
+    FROM {{ source('nyc_taxi', 'yellow_trips') }}
 )
 
 SELECT
@@ -23,5 +25,6 @@ SELECT
     congestion_surcharge,
     airport_fee,
     cbd_congestion_fee,
-    total_amount
+    total_amount,
+    source_year_month
 FROM source

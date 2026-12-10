@@ -3,5 +3,8 @@ version: 2
 sources:
   - name: nyc_taxi
     database: "{{ env_var('BIGQUERY_PROJECT') }}"
+    schema: "{{ env_var('BIGQUERY_DATASET') }}"
     tables:
       - name: yellow_trips
+        description: Monthly raw table
+        identifier: "yellow_trips_*"

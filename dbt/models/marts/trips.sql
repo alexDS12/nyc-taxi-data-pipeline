@@ -18,9 +18,9 @@ SELECT
     airport_fee,
     cbd_congestion_fee,
     total_amount,
-    FORMAT_TIMESTAMP('%Y-%m-%d %H:%M', pickup_at, 'America/New_York') AS pickup_date_et,
+    FORMAT_TIMESTAMP('%Y-%m-%d %H:%M', pickup_at) AS pickup_datetime,
     EXTRACT(DAYOFWEEK FROM pickup_at) AS pickup_day_of_week_num,
-    FORMAT_DATE('%A', pickup_at) AS day_of_week,
+    FORMAT_TIMESTAMP('%A', pickup_at) AS day_of_week,
     trip_total_duration_seconds,
     average_speed,
     CASE
