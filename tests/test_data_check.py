@@ -2,6 +2,7 @@ from datetime import datetime
 
 import pytest
 from dateutil.parser import parse
+from requests import RequestException, Response
 
 from src import data_check
 
@@ -40,15 +41,6 @@ def mock_make_request(method: str, url: str, *args, **kwargs):
     raise ValueError(f"Unexpected method: {method}")
 
 
-def mock_bad_make_request(method: str, url: str, *args, **kwargs):
-    if method == "head":
-        file_name = url.split("/")[-1]
-        if file_name == "yellow_tripdata_2026-09.parquet":
-            return MockResponse(headers={"Last-Modified": ""})
-        return mock_make_request(method, url, *args, **kwargs)
-    raise ValueError(f"Unexpected method: {method}")
-
-
 @pytest.fixture(autouse=True)
 def mock_requests(monkeypatch):
     monkeypatch.setattr(data_check, "make_request", mock_make_request)
@@ -74,7 +66,13 @@ def test_no_new_files():
     assert urls == []
 
 
-def test_bad_last_modified(monkeypatch):
+@pytest.mark.parametrize("last_modified", ["", "not a date"])
+def test_bad_last_modified(monkeypatch, last_modified):
+    def mock_bad_make_request(method: str, url: str, *args, **kwargs):
+        if method == "head" and url.split("/")[-1] == "yellow_tripdata_2026-09.parquet":
+            return MockResponse(headers={"Last-Modified": last_modified})
+        return mock_make_request(method, url, *args, **kwargs)
+
     monkeypatch.setattr(data_check, "make_request", mock_bad_make_request)
 
     last_processed_date = parse(LAST_MODIFIED["yellow_tripdata_2026-07.parquet"])
@@ -82,5 +80,28 @@ def test_bad_last_modified(monkeypatch):
     file_names = {url.split("/")[-1] for url, _ in urls}
     assert file_names == {
         "yellow_tripdata_2026-08.parquet",
+        "yellow_tripdata_2026-10.parquet",
+    }
+
+
+def test_skip_unpublished_and_failed_months(monkeypatch):
+    def mock_error_make_request(method: str, url: str, *args, **kwargs):
+        file_name = url.split("/")[-1]
+        if file_name == "yellow_tripdata_2026-11.parquet":
+            raise RequestException()
+        if file_name == "yellow_tripdata_2026-12.parquet":
+            response = Response()
+            response.status_code = 404
+            raise RequestException(response=response)
+        return mock_make_request(method, url, *args, **kwargs)
+
+    monkeypatch.setattr(data_check, "make_request", mock_error_make_request)
+
+    last_processed_date = parse(LAST_MODIFIED["yellow_tripdata_2026-07.parquet"])
+    urls = data_check.get_months_to_process(URL_TEMPLATE, last_processed_date)
+    file_names = {url.split("/")[-1] for url, _ in urls}
+    assert file_names == {
+        "yellow_tripdata_2026-08.parquet",
+        "yellow_tripdata_2026-09.parquet",
         "yellow_tripdata_2026-10.parquet",
     }

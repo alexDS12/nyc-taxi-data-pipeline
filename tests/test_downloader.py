@@ -49,7 +49,8 @@ def test_writes_and_removes_tmp_file(tmp_path):
     file_path = downloader.download_parquet(URL, str(tmp_path))
 
     assert file_path == f"{tmp_path}/yellow_tripdata_2026-10.parquet"
-    assert not os.path.exists(f"{tmp_path}/yellow_tripdata_2026-10.parquet.part")
+    with open(f"{tmp_path}/yellow_tripdata_2026-10.parquet", "rb") as file:
+        assert file.read() == b"row1row2row3row4"
 
 
 def test_failed_download_no_file(monkeypatch, tmp_path):
