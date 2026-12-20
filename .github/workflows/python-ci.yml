@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-tests:
+    name: Lint and tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          enable-cache: true
+
+      - name: Install the project
+        run: uv sync --locked --dev
+
+      - name: Run ruff check
+        run: uv run ruff check .
+
+      - name: Run ruff format check
+        run: uv run ruff format --check --diff .
+
+      - name: Run automated tests with pytest
+        run: uv run pytest
+
+  dbt:
+    name: dbt deps and parse
+    runs-on: ubuntu-latest
+
+    env:
+      BIGQUERY_PROJECT: placeholder_project
+      BIGQUERY_DATASET: placeholder_dataset
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          enable-cache: true
+
+      - name: Install the project
+        run: uv sync --locked --no-dev
+
+      - name: Install dbt packages
+        run: uv run dbt deps --project-dir dbt --profiles-dir dbt
+
+      - name: Parse dbt project
+        run: uv run dbt parse --no-partial-parse --project-dir dbt --profiles-dir dbt

@@ -2,6 +2,7 @@ import logging
 from datetime import datetime
 
 from dateutil.parser import parse
+from requests import RequestException
 
 from .utils import make_request
 
@@ -33,7 +34,7 @@ def get_months_to_process(
             url = url_template.format(year=year, month=f"{month:02d}")
             try:
                 r = make_request("head", url, timeout=30)
-            except Exception as e:  # noqa: BLE001
+            except RequestException as e:
                 # Skip unpublished file for month and year
                 if e.response is not None and e.response.status_code in (403, 404):
                     continue

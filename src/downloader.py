@@ -16,7 +16,7 @@ def download_parquet(url: str, output_dir: str) -> str:
     logger.info(f'Downloading "{url}"')
 
     try:
-        r = make_request("get", url, stream=True)
+        r = make_request("get", url, stream=True, timeout=60)
 
         with r, open(tmp_path, "wb") as tmp_file:
             for chunk in r.iter_content(chunk_size=1024 * 1024):
