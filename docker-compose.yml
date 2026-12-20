@@ -1,6 +1,6 @@
 x-airflow-common:
   &airflow-common
-  image: nyc-taxi-airflow:3.4.0
+  image: nyc-taxi-airflow
   build: .
   env_file:
     - .env

@@ -6,25 +6,27 @@ models:
     columns:
       - name: pickup_date
         description: "Pickup localized date"
-        tests:
+        data_tests:
           - unique
           - not_null
 
       - name: trip_count
         description: "Total number of daily trips"
-        tests:
+        data_tests:
           - not_null
           - dbt_expectations.expect_column_values_to_be_between:
-              min_value: 0
+              arguments:
+                min_value: 0
 
       - name: total_distance
         description: "Total distance for trips"
-        tests:
+        data_tests:
           - not_null
           - dbt_expectations.expect_column_values_to_be_between:
-              min_value: 0
+              arguments:
+                min_value: 0
 
       - name: total_value
         description: "Total value paid across daily trips"
-        tests:
+        data_tests:
           - not_null

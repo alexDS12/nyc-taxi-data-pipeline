@@ -6,7 +6,7 @@ models:
     columns:
       - name: trip_total_duration_seconds
         description: "Trip duration in seconds"
-        tests:
+        data_tests:
           - not_null
 
       - name: average_speed
