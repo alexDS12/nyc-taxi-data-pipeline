@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: weekday_summary
+    description: "Trips compared by the day of the week across all loaded data"
+    columns:
+      - name: day_of_week
+        description: "Weekday full name"
+        data_tests:
+          - unique
+          - not_null
+
+      - name: days_count
+        description: "Number of occurrences of each weekday"
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 1
+
+      - name: total_trips
+        description: "Total number of trips on this weekday"
+
+      - name: avg_trips_per_day
+        description: "Average number of trips on one day of this weekday"
+
+      - name: avg_distance_per_trip
+        description: "Average distance per trip"
+
+      - name: avg_revenue_per_day
+        description: "Average revenue on one day of this weekday"
+
+      - name: avg_fare_per_trip
+        description: "Average meter fare per trip"
+
+      - name: avg_total_per_trip
+        description: "Average total amount charged per trip"
+
+      - name: avg_duration_seconds_per_trip
+        description: "Average trip duration in seconds"
+
+      - name: avg_tip_percentage_per_trip
+        description: "Average tip percentage of the fare"
+
+      - name: pct_weekday_trips
+        description: "Percentage of the average weekly trips that happened on this weekday"

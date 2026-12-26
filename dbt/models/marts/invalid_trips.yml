@@ -1,0 +1,10 @@
+version: 2
+
+models:
+  - name: invalid_trips
+    description: "Invalid yellow taxi trips. Follows rules established in int_yellow_trips"
+    columns:
+      - name: row_issue
+        description: "The reason why a trip is invalid"
+        data_tests:
+          - not_null

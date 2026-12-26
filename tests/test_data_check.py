@@ -1,10 +1,10 @@
 from datetime import datetime
 
 import pytest
-from dateutil.parser import parse
 from requests import RequestException, Response
 
 from src import data_check
+from src.utils import parse_date
 
 LAST_MODIFIED = {
     "yellow_tripdata_2026-07.parquet": "Thu, 17 Sep 2026 21:03:03 GMT",
@@ -49,7 +49,7 @@ def mock_requests(monkeypatch):
 
 
 def test_find_files_newer_than():
-    last_processed_date = parse(LAST_MODIFIED["yellow_tripdata_2026-07.parquet"])
+    last_processed_date = parse_date(LAST_MODIFIED["yellow_tripdata_2026-07.parquet"])
     urls = data_check.get_months_to_process(URL_TEMPLATE, last_processed_date)
     file_names = {url.split("/")[-1] for url, _ in urls}
     assert file_names == {
@@ -60,7 +60,7 @@ def test_find_files_newer_than():
 
 
 def test_no_new_files():
-    last_processed_date = parse(LAST_MODIFIED["yellow_tripdata_2026-10.parquet"])
+    last_processed_date = parse_date(LAST_MODIFIED["yellow_tripdata_2026-10.parquet"])
     urls = data_check.get_months_to_process(URL_TEMPLATE, last_processed_date)
     # 'not urls' fails if the function is changed and returns None (for example)
     assert urls == []
@@ -75,7 +75,7 @@ def test_bad_last_modified(monkeypatch, last_modified):
 
     monkeypatch.setattr(data_check, "make_request", mock_bad_make_request)
 
-    last_processed_date = parse(LAST_MODIFIED["yellow_tripdata_2026-07.parquet"])
+    last_processed_date = parse_date(LAST_MODIFIED["yellow_tripdata_2026-07.parquet"])
     urls = data_check.get_months_to_process(URL_TEMPLATE, last_processed_date)
     file_names = {url.split("/")[-1] for url, _ in urls}
     assert file_names == {
@@ -97,7 +97,7 @@ def test_skip_unpublished_and_failed_months(monkeypatch):
 
     monkeypatch.setattr(data_check, "make_request", mock_error_make_request)
 
-    last_processed_date = parse(LAST_MODIFIED["yellow_tripdata_2026-07.parquet"])
+    last_processed_date = parse_date(LAST_MODIFIED["yellow_tripdata_2026-07.parquet"])
     urls = data_check.get_months_to_process(URL_TEMPLATE, last_processed_date)
     file_names = {url.split("/")[-1] for url, _ in urls}
     assert file_names == {
