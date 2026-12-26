@@ -1,10 +1,9 @@
 import logging
 from datetime import datetime
 
-from dateutil.parser import parse
 from requests import RequestException
 
-from .utils import make_request
+from .utils import make_request, parse_date
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +45,7 @@ def get_months_to_process(
                 continue
 
             try:
-                last_modified = parse(last_modified)
+                last_modified = parse_date(last_modified)
             except Exception as e:  # noqa: BLE001
                 logger.warning(f'Skipping bad date "{last_modified}":\n {e}')
                 continue

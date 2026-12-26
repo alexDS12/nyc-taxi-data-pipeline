@@ -18,13 +18,12 @@ SELECT
     airport_fee,
     cbd_congestion_fee,
     total_amount,
-    FORMAT_TIMESTAMP('%Y-%m-%d %H:%M', pickup_at) AS pickup_datetime,
-    EXTRACT(DAYOFWEEK FROM pickup_at) AS pickup_day_of_week_num,
-    FORMAT_TIMESTAMP('%A', pickup_at) AS day_of_week,
     trip_total_duration_seconds,
     average_speed,
     CASE
         WHEN payment_type = 1 AND fare_amount > 0 AND tip_amount >= 0
         THEN ROUND(tip_amount / fare_amount * 100, 2)
-    END AS tip_percentage
+    END AS tip_percentage,
+    source_month_start
 FROM {{ ref('int_yellow_trips') }}
+WHERE row_issue IS NULL

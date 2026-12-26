@@ -5,10 +5,15 @@ models:
     description: "Trips aggregated by date, with total distance and total value paid (revenue)"
     columns:
       - name: pickup_date
-        description: "Pickup localized date"
+        description: "Pickup NYC date local"
         data_tests:
           - unique
           - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: "'2009-01-01'" # TLC starts with 2009 data, so dates earlier than 2009 are odd
+              config:
+                severity: warn
 
       - name: trip_count
         description: "Total number of daily trips"
@@ -16,7 +21,7 @@ models:
           - not_null
           - dbt_expectations.expect_column_values_to_be_between:
               arguments:
-                min_value: 0
+                min_value: 1
 
       - name: total_distance
         description: "Total distance for trips"

@@ -2,7 +2,7 @@ version: 2
 
 models:
   - name: int_yellow_trips
-    description: "Data from staging plus average speed and duration"
+    description: "Data from staging plus average speed, duration, and a data quality flag"
     columns:
       - name: trip_total_duration_seconds
         description: "Trip duration in seconds"
@@ -11,3 +11,16 @@ models:
 
       - name: average_speed
         description: "Average speed of the trip"
+
+      - name: source_month_start
+        description: "Month of the source file"
+
+      - name: row_issue
+        description: "The reason why a trip is invalid"
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - "pickup_dropoff_outside_source_month"
+                  - "invalid_trip_duration"
+                  - "invalid_distance"
