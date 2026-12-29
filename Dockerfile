@@ -1,4 +1,4 @@
-FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
 FROM apache/airflow:slim-3.4.1-python3.12
 
