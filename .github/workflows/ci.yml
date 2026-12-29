@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+env:
+  BIGQUERY_PROJECT: placeholder_project
+  BIGQUERY_DATASET: placeholder_dataset
+
 jobs:
   lint-tests:
     name: Lint and tests
@@ -38,10 +42,6 @@ jobs:
     name: dbt deps and parse
     runs-on: ubuntu-latest
 
-    env:
-      BIGQUERY_PROJECT: placeholder_project
-      BIGQUERY_DATASET: placeholder_dataset
-
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -59,3 +59,26 @@ jobs:
 
       - name: Parse dbt project
         run: uv run dbt parse --no-partial-parse --project-dir dbt --profiles-dir dbt
+
+  docker:
+    name: build and test docker image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build -t nyc-taxi-airflow .
+
+      - name: Test image
+        run: |
+          docker run --rm \
+            -v "./dags:/opt/airflow/dags" \
+            -v "./src:/opt/airflow/src" \
+            -e PYTHONPATH=/opt/airflow \
+            -e OUTPUT_DIR=/placeholder_dir \
+            -e GCS_BUCKET=placeholder_bucket \
+            -e BIGQUERY_PROJECT \
+            -e BIGQUERY_DATASET \
+            nyc-taxi-airflow python dags/nyc_taxi_data_pipeline.py
