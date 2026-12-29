@@ -1,6 +1,8 @@
+FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
+
 FROM apache/airflow:slim-3.4.1-python3.12
 
-COPY --from=ghcr.io/astral-sh/uv:0.13.13 /uv /uvx /bin/
+COPY --from=uv /uv /uvx /bin/
 
 USER airflow
 
