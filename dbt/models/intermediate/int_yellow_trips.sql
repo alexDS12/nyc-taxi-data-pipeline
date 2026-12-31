@@ -1,7 +1,11 @@
 WITH source_trips AS (
     SELECT
         *,
-        TIMESTAMP_DIFF(dropoff_at, pickup_at, SECOND) AS trip_total_duration_seconds,
+        CASE
+            -- Treat trips with same pickup and dropoff but distance and fare as valid ones
+            WHEN pickup_at = dropoff_at AND trip_distance > 0 AND fare_amount > 0 THEN NULL
+            ELSE TIMESTAMP_DIFF(dropoff_at, pickup_at, SECOND)
+        END AS trip_total_duration_seconds,
         PARSE_DATE('%Y%m', source_year_month) AS source_month_start
     FROM {{ ref('stg_yellow_trips') }}
 )

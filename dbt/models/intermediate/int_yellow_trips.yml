@@ -5,9 +5,10 @@ models:
     description: "Data from staging plus average speed, duration, and a data quality flag"
     columns:
       - name: trip_total_duration_seconds
-        description: "Trip duration in seconds"
-        data_tests:
-          - not_null
+        description: >
+          Trip duration in seconds.
+          The duration can be NULL in case a record has the same pickup and dropoff.
+          In the case above, the average speed is NULL.
 
       - name: average_speed
         description: "Average speed of the trip"
