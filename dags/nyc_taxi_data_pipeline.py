@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 from datetime import datetime, timedelta
@@ -6,7 +7,6 @@ import pendulum
 from airflow.providers.google.cloud.operators.bigquery import (
     BigQueryCreateEmptyDatasetOperator,
 )
-from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import Variable, dag, task
 
 from src.data_check import get_months_to_process
@@ -66,13 +66,21 @@ def nyc_taxi_data_pipeline() -> None:
     @task(max_active_tis_per_dagrun=2)
     def load_to_warehouse(
         file_name: str, bucket: str, prefix: str, project: str, dataset: str
-    ) -> None:
-        load_to_bigquery(file_name, bucket, prefix, project, dataset)
+    ) -> str:
+        return load_to_bigquery(file_name, bucket, prefix, project, dataset)
 
     @task
     def update_last_checked(months: list[tuple[str, datetime]]) -> None:
         max_date = max(modified for _, modified in months)
         Variable.set("last_checked", max_date.isoformat())
+
+    @task.bash
+    def dbt_build(loaded_months: list[str]) -> str:
+        vars = json.dumps({"months": sorted(loaded_months)})
+        return (
+            f"dbt deps --project-dir {DBT_DIR} --profiles-dir {DBT_DIR} && "
+            f"dbt build --no-partial-parse --project-dir {DBT_DIR} --profiles-dir {DBT_DIR} --vars '{vars}'"
+        )
 
     # Create the necessary dataset. This is only needed the first run
     create_dataset = BigQueryCreateEmptyDatasetOperator(
@@ -82,14 +90,6 @@ def nyc_taxi_data_pipeline() -> None:
         location=BIGQUERY_LOCATION,
         gcp_conn_id="google_cloud_default",
         if_exists="ignore",
-    )
-
-    dbt_build = BashOperator(
-        task_id="dbt_build",
-        bash_command=(
-            f"dbt deps --project-dir {DBT_DIR} --profiles-dir {DBT_DIR} && "
-            f"dbt build --no-partial-parse --project-dir {DBT_DIR} --profiles-dir {DBT_DIR}"
-        ),
     )
 
     months = get_months()
@@ -109,7 +109,7 @@ def nyc_taxi_data_pipeline() -> None:
         dataset=BIGQUERY_DATASET,
     ).expand(file_name=uploads)
 
-    create_dataset >> loaded >> dbt_build >> update_last_checked(months)
+    create_dataset >> loaded >> dbt_build(loaded) >> update_last_checked(months)
 
 
 nyc_taxi_data_pipeline()

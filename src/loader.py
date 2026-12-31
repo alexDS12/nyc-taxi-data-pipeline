@@ -8,7 +8,7 @@ logger = logging.getLogger(__name__)
 
 def load_to_bigquery(
     file_name: str, bucket: str, prefix: str, project: str, dataset: str
-) -> None:
+) -> str:
     """Load a monthly file into its own table and fail if file name changed."""
 
     # Get year and month: yellow_tripdata_2025-01.parquet - 202501
@@ -34,3 +34,5 @@ def load_to_bigquery(
         load_job.result()
     except Exception as e:  # noqa: BLE001
         raise RuntimeError(f'Failed to load "{file_name}" into BigQuery:\n {e}')
+
+    return year_month
