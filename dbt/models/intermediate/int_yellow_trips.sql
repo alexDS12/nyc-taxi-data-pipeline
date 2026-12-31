@@ -1,3 +1,5 @@
+{{ config(cluster_by='source_year_month') }}
+
 WITH source_trips AS (
     SELECT
         *,
