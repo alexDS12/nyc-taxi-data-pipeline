@@ -8,3 +8,17 @@ sources:
       - name: yellow_trips
         description: Monthly raw table
         identifier: "yellow_trips_*"
+
+      - name: taxi_zone_lookup
+        description: TLC taxi zones lookup
+        columns:
+          - name: location_id
+            data_tests:
+              - unique
+              - not_null
+
+          - name: borough
+
+          - name: zone
+
+          - name: service_zone

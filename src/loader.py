@@ -1,7 +1,7 @@
 import logging
 
 from airflow.providers.google.cloud.hooks.bigquery import BigQueryHook
-from google.cloud.bigquery import LoadJobConfig
+from google.cloud.bigquery import LoadJobConfig, SchemaField
 
 logger = logging.getLogger(__name__)
 
@@ -36,3 +36,35 @@ def load_to_bigquery(
         raise RuntimeError(f'Failed to load "{file_name}" into BigQuery:\n {e}')
 
     return year_month
+
+
+def load_zones_to_bigquery(
+    file_name: str, bucket: str, prefix: str, project: str, dataset: str
+) -> None:
+    """Load the taxi zone lookup table."""
+
+    table = f"{project}.{dataset}.taxi_zone_lookup"
+
+    logger.info(f'Loading "{file_name}" into {table}')
+
+    try:
+        hook = BigQueryHook(gcp_conn_id="google_cloud_default")
+        client = hook.get_client(project_id=project)
+        load_job = client.load_table_from_uri(
+            f"gs://{bucket}/{prefix}/{file_name}",
+            table,
+            job_config=LoadJobConfig(
+                source_format="CSV",
+                write_disposition="WRITE_TRUNCATE",
+                skip_leading_rows=1,
+                schema=[
+                    SchemaField("location_id", "INTEGER"),
+                    SchemaField("borough", "STRING"),
+                    SchemaField("zone", "STRING"),
+                    SchemaField("service_zone", "STRING"),
+                ],
+            ),
+        )
+        load_job.result()
+    except Exception as e:  # noqa: BLE001
+        raise RuntimeError(f'Failed to load "{file_name}" into BigQuery:\n {e}')
