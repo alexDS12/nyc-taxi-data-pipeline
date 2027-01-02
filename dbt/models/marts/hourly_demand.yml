@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: hourly_demand
+    description: "Average hourly demand per weekday"
+    data_tests:
+      - dbt_expectations.expect_compound_columns_to_be_unique:
+          arguments:
+            column_list: ["day_of_week_num", "pickup_hour"]
+
+    columns:
+      - name: day_of_week_num
+        description: "Weekday number"
+        data_tests:
+          - not_null
+
+      - name: day_of_week
+        description: "Weekday full name"
+        data_tests:
+          - not_null
+
+      - name: pickup_hour
+        description: "Hour of the pickup"
+        data_tests:
+          - not_null
+
+      - name: days_count
+        description: "Number of occurrences of each weekday"
+
+      - name: total_trips
+        description: "Total number of trips on this weekday and hour"
+
+      - name: avg_trips_per_hour
+        description: "Average number of trips in this hour on one day of this weekday"
+
+      - name: avg_distance_per_trip
+        description: "Average distance per trip"
+
+      - name: avg_revenue_per_hour
+        description: "Average hourly revenue on one day of this weekday"
+
+      - name: avg_fare_per_trip
+        description: "Average meter fare per trip"
+
+      - name: avg_duration_seconds_per_trip
+        description: "Average trip duration in seconds"

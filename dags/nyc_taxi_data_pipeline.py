@@ -11,12 +11,13 @@ from airflow.sdk import Variable, dag, task
 
 from src.data_check import get_months_to_process
 from src.downloader import download_parquet
-from src.loader import load_to_bigquery
+from src.loader import load_to_bigquery, load_zones_to_bigquery
 from src.uploader import upload_to_gcs
 
 OUTPUT_DIR = os.environ["OUTPUT_DIR"]
 GCS_BUCKET = os.environ["GCS_BUCKET"]
 GCS_PREFIX = os.getenv("GCS_PREFIX") or "raw/nyc_taxi/yellow"
+ZONES_PREFIX = os.getenv("ZONES_PREFIX") or "raw/nyc_taxi/zones"
 BIGQUERY_PROJECT = os.environ["BIGQUERY_PROJECT"]
 BIGQUERY_DATASET = os.environ["BIGQUERY_DATASET"]
 BIGQUERY_LOCATION = os.getenv("BIGQUERY_LOCATION") or "US"
@@ -70,6 +71,12 @@ def nyc_taxi_data_pipeline() -> None:
         return load_to_bigquery(file_name, bucket, prefix, project, dataset)
 
     @task
+    def load_zones(
+        file_name: str, bucket: str, prefix: str, project: str, dataset: str
+    ) -> None:
+        load_zones_to_bigquery(file_name, bucket, prefix, project, dataset)
+
+    @task
     def update_last_checked(months: list[tuple[str, datetime]]) -> None:
         max_date = max(modified for _, modified in months)
         Variable.set("last_checked", max_date.isoformat())
@@ -109,7 +116,30 @@ def nyc_taxi_data_pipeline() -> None:
         dataset=BIGQUERY_DATASET,
     ).expand(file_name=uploads)
 
-    create_dataset >> loaded >> dbt_build(loaded) >> update_last_checked(months)
+    # Download, upload, and load zones lookup
+    zones_download = download_file.override(task_id="download_zone_lookup")(
+        url="https://d37ci6vzurychx.cloudfront.net/misc/taxi_zone_lookup.csv",
+        output_dir=OUTPUT_DIR,
+    )
+
+    zones_upload = upload_file.override(task_id="upload_zone_lookup")(
+        file_path=zones_download, bucket=GCS_BUCKET, prefix=ZONES_PREFIX
+    )
+
+    zones_loaded = load_zones(
+        file_name=zones_upload,
+        bucket=GCS_BUCKET,
+        prefix=ZONES_PREFIX,
+        project=BIGQUERY_PROJECT,
+        dataset=BIGQUERY_DATASET,
+    )
+
+    (
+        create_dataset
+        >> [loaded, zones_loaded]
+        >> dbt_build(loaded)
+        >> update_last_checked(months)
+    )
 
 
 nyc_taxi_data_pipeline()

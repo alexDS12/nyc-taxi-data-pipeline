@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: trips_with_zones
+    description: "Filtered (and valid) yellow taxi trips with zone details"
+    columns:
+      - name: pickup_borough
+        description: "Pickup borough"
+
+      - name: pickup_zone
+        description: "Pickup TLC taxi zone"
+
+      - name: dropoff_borough
+        description: "Dropoff borough"
+
+      - name: dropoff_zone
+        description: "Dropoff TLC taxi zone"
